@@ -1,0 +1,10 @@
+{
+  "name": "afterlight-2216",
+  "main": "./worker.mjs",
+  "compatibility_date": "2026-12-19",
+  "assets": {
+    "directory": "./assets",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  }
+}

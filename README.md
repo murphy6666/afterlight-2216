@@ -2,22 +2,31 @@
 
 A fictional, cyber-futurist small-business security self-check prototype inspired by the year 2216. It turns four self-reported answers into practical next-step suggestions.
 
-## Run locally
+## Optional passive recon
 
-Open `index.html` in a modern web browser. No build step or server is required.
+The page offers four choices:
 
-## Optional open-source recon paths
+- **crt.sh lookup** searches public Certificate Transparency records after the visitor enters a valid domain, confirms they own or are authorized to assess it, and clicks the lookup button. The Worker queries only the fixed `crt.sh` JSON endpoint, returns deduplicated certificate names within the domain, and displays up to 250 names.
+- **Subfinder** builds `subfinder -d <domain> -silent`; the page does not run it.
+- **OWASP Amass** builds `amass enum --passive -d <domain>`; the page does not run it.
+- **Self-check only** keeps the original checklist without a domain lookup or command.
 
-The page includes a local command builder for two passive reconnaissance options:
+The built-in lookup reads public certificate records only. It does not resolve, connect to, probe, or scan the domain or any returned hostname. Certificate records can be incomplete or out of date and do not establish that a hostname is currently active. The server validates domains, uses a fixed upstream host, filters names to the requested domain, deduplicates results, and caps the display at 250 names.
 
-- **Subfinder** builds `subfinder -d <domain> -silent`, using its passive online sources.
-- **OWASP Amass** builds `amass enum --passive -d <domain>`, explicitly selecting Amass's purely passive mode.
-- **Self-check only** keeps the original browser-only checklist and generates no command.
+### Data sharing
 
-Enter only a domain you own or are authorized to assess. The page validates the domain and displays or copies a command; it does not install tools, execute commands, make network requests, or scan anything. If you run a generated command yourself, the selected tool will query its configured data sources. Review the tools' source policies and output before use.
+The built-in lookup sends the entered domain to Cloudflare, which hosts this page and Worker, and forwards a search query to [crt.sh](https://crt.sh/), a third-party Certificate Transparency search service. crt.sh receives the domain query and may log it. The lookup runs only after the on-page authorization checkbox and explicit button click. The app does not save the domain or results in its own storage. Cloudflare and crt.sh handle their own service logs.
 
-Official references: [Subfinder overview](https://docs.projectdiscovery.io/opensource/subfinder/overview) · [OWASP Amass user guide](https://github.com/owasp-amass/amass/blob/master/doc/user_guide.md).
+The Subfinder and Amass choices only create copyable commands. If a visitor runs one, that tool will contact its configured data sources, which may also receive the domain. Review the tools' source policies and output before use.
+
+Official tool references: [Subfinder overview](https://docs.projectdiscovery.io/opensource/subfinder/overview) · [OWASP Amass user guide](https://github.com/owasp-amass/amass/blob/master/doc/user_guide.md).
+
+## Run locally and deploy
+
+Open `index.html` in a modern browser to use the self-check and command builders. The built-in lookup requires the Cloudflare Worker route in `worker.mjs`; it will not work from a `file://` URL or a static host without that route.
+
+The Worker uses `wrangler.jsonc` and serves the deployment copy at `assets/index.html`. Before deploying after editing the root page, sync the asset copy with `cp index.html assets/index.html`, then deploy with Wrangler from this directory. The config retains the existing Worker name `afterlight-2216`.
 
 ## Privacy and scope
 
-This is a concept prototype, not a security scan or assessment. The self-check answers and command-builder input stay in the page in your browser. It does not connect to accounts or systems; any external activity happens only if you copy and run a command outside the page.
+The four self-check answers stay in the browser and are not sent to the Worker. No accounts or target systems are accessed. Use only domains you own or have written authorization to assess. The built-in lookup is passive public-record search; the CLI choices are instructions for tools run separately by the visitor.
